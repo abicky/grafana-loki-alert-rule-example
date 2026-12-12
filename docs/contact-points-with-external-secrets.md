@@ -8,9 +8,10 @@ Terraform input and is not returned to the provider.
 
 This setup was checked with Grafana 13.2.3, Terraform 1.16.5, and Grafana
 provider 4.47.0. The [generic resource is experimental](https://github.com/grafana/terraform-provider-grafana/blob/v4.47.0/docs/resources/apps_generic_resource.md).
-The default configuration
-in `terraform/main.tf` still uses `grafana_contact_point` and stores its webhook
-input in state; the configuration below is an alternative for a new setup.
+The demo's `grafana_apps_notifications_receiver_v1beta1` resource sends the
+configured webhook on each update and stores it in state. Its typed Slack
+configuration has no `secureFields` retention setting. The example below uses
+the generic resource for a standalone setup.
 
 ## Set the webhook once in Grafana
 
@@ -56,10 +57,10 @@ secret-preserving manifest below.
 
 ## Manage the non-secret configuration
 
-Use the repository's provider configuration and `grafana_message_template.slack`
-resources with the following contact-point definition. This configuration has
-no `slack_webhook_url` variable and does not use `TF_VAR_slack_webhook_url`.
-Only the public identifiers obtained above are supplied to Terraform.
+In a standalone configuration using the versions listed above, reuse the
+repository's provider settings and `grafana_message_template.slack` resources
+with the following contact-point definition. Supply the two public identifiers
+obtained above as Terraform inputs for the contact point.
 
 ```hcl
 variable "slack_receiver_name" {
@@ -102,8 +103,6 @@ resource "grafana_apps_generic_resource" "demo" {
 The example assumes one Slack `v1` integration. Match the integration version
 and include any other non-secret settings needed by the contact point. Keep
 the same title, Receiver name, and integration UID when adopting this setup.
-Use this resource as the contact-point definition rather than declaring a
-`grafana_contact_point` for the same object.
 
 The alert rule refers to the contact point's display title:
 

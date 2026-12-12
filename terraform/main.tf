@@ -24,7 +24,7 @@ resource "grafana_rule_group" "exceptions" {
       annotations    = rule.value.annotations
 
       notification_settings {
-        contact_point = grafana_contact_point.demo.name
+        contact_point = grafana_apps_notifications_receiver_v1beta1.demo.spec.title
         # Keep notification grouping aligned with the query's aggregation labels.
         group_by        = concat(["alertname", "grafana_folder"], [for label in split(",", local.grouping_labels) : trimspace(label)])
         group_wait      = "10s"
@@ -67,14 +67,21 @@ resource "grafana_message_template" "slack" {
   TEMPLATE
 }
 
-resource "grafana_contact_point" "demo" {
-  name               = "otlp-demo-slack"
-  disable_provenance = true
+resource "grafana_apps_notifications_receiver_v1beta1" "demo" {
+  metadata {
+    uid = "otlp-demo-slack"
+  }
 
-  slack {
-    url                     = var.slack_webhook_url
-    title                   = format("{{ template %q . }}", grafana_message_template.slack["title"].name)
-    text                    = format("{{ template %q . }}", grafana_message_template.slack["message"].name)
-    disable_resolve_message = true
+  spec {
+    title              = "otlp-demo-slack"
+    disable_provenance = true
+
+    slack_v1 {
+      uid                     = "otlp-demo-slack-webhook"
+      url                     = var.slack_webhook_url
+      title                   = format("{{ template %q . }}", grafana_message_template.slack["title"].name)
+      text                    = format("{{ template %q . }}", grafana_message_template.slack["message"].name)
+      disable_resolve_message = true
+    }
   }
 }
