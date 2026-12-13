@@ -52,19 +52,26 @@ resource "grafana_rule_group" "exceptions" {
   }
 }
 
-resource "grafana_message_template" "slack" {
+resource "grafana_apps_notifications_templategroup_v1beta1" "slack" {
   for_each = {
     title   = local.slack_title
     message = local.slack_message
   }
 
-  name               = "slack.otlp-demo.${each.key}"
-  disable_provenance = true
-  template           = <<-TEMPLATE
-    {{ define "slack.otlp-demo.${each.key}" -}}
-    ${each.value}
-    {{- end }}
-  TEMPLATE
+  metadata {
+    uid = "otlp-demo-slack-${each.key}"
+  }
+
+  spec {
+    title              = "slack.otlp-demo.${each.key}"
+    disable_provenance = true
+    content = trimspace(<<-TEMPLATE
+      {{ define "slack.otlp-demo.${each.key}" -}}
+      ${each.value}
+      {{- end }}
+    TEMPLATE
+    )
+  }
 }
 
 resource "grafana_apps_notifications_receiver_v1beta1" "demo" {
@@ -79,8 +86,8 @@ resource "grafana_apps_notifications_receiver_v1beta1" "demo" {
     slack_v1 {
       uid                     = "otlp-demo-slack-webhook"
       url                     = var.slack_webhook_url
-      title                   = format("{{ template %q . }}", grafana_message_template.slack["title"].name)
-      text                    = format("{{ template %q . }}", grafana_message_template.slack["message"].name)
+      title                   = format("{{ template %q . }}", grafana_apps_notifications_templategroup_v1beta1.slack["title"].spec.title)
+      text                    = format("{{ template %q . }}", grafana_apps_notifications_templategroup_v1beta1.slack["message"].spec.title)
       disable_resolve_message = true
     }
   }

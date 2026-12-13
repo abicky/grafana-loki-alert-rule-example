@@ -58,9 +58,11 @@ secret-preserving manifest below.
 ## Manage the non-secret configuration
 
 In a standalone configuration using the versions listed above, reuse the
-repository's provider settings and `grafana_message_template.slack` resources
-with the following contact-point definition. Supply the two public identifiers
-obtained above as Terraform inputs for the contact point.
+repository's provider settings and supply the two public identifiers obtained
+above as Terraform inputs for the contact point. Configure notification
+templates named `slack.otlp-demo.title` and `slack.otlp-demo.message` in Grafana
+before applying the contact-point definition. The demo definitions are in
+[`terraform/main.tf`](../terraform/main.tf).
 
 ```hcl
 variable "slack_receiver_name" {
@@ -88,8 +90,8 @@ resource "grafana_apps_generic_resource" "demo" {
         version               = "v1"
         disableResolveMessage = true
         settings = {
-          title = format("{{ template %q . }}", grafana_message_template.slack["title"].name)
-          text  = format("{{ template %q . }}", grafana_message_template.slack["message"].name)
+          title = "{{ template \"slack.otlp-demo.title\" . }}"
+          text  = "{{ template \"slack.otlp-demo.message\" . }}"
         }
         secureFields = {
           url = true
