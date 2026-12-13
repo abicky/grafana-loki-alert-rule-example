@@ -1,6 +1,6 @@
 module github.com/abicky/grafana-loki-alert-rule-example
 
-go 1.27.1
+go 1.27.5
 
 require (
 	github.com/cockroachdb/errors v1.14.0

@@ -48,8 +48,8 @@ silence form.
 
 ## Prerequisites
 
-- Go 1.27.1
-- Terraform 1.16.5
+- Go 1.27.5
+- Terraform 1.17.3
 - Docker with Docker Compose
 - A Slack incoming webhook for a test channel
 
