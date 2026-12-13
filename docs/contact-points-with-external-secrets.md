@@ -6,8 +6,8 @@ settings. Terraform keeps the integration UID and `secureFields.url = true`,
 which tells Grafana to reuse the stored webhook. The webhook itself is not a
 Terraform input and is not returned to the provider.
 
-This setup was checked with Grafana 13.2.3, Terraform 1.16.5, and Grafana
-provider 4.47.0. The [generic resource is experimental](https://github.com/grafana/terraform-provider-grafana/blob/v4.47.0/docs/resources/apps_generic_resource.md).
+This setup was checked with Grafana 13.4.0, Terraform 1.17.3, and Grafana
+provider 5.2.0. The [generic resource is experimental](https://github.com/grafana/terraform-provider-grafana/blob/v5.2.0/docs/resources/apps_generic_resource.md).
 The demo's `grafana_apps_notifications_receiver_v1beta1` resource sends the
 configured webhook on each update and stores it in state. Its typed Slack
 configuration has no `secureFields` retention setting. The example below uses
@@ -47,13 +47,8 @@ Keep both identifiers: the Receiver's `metadata.name` identifies the contact
 point, while the integration's `uid` identifies the Slack integration whose
 secret must be preserved. Neither is the Receiver's `metadata.uid` UUID.
 
-Grafana [rejects a caller-supplied `metadata.name`](https://github.com/grafana/grafana/blob/v13.2.3/pkg/registry/apps/alerting/notifications/receiver/legacy_storage.go)
-when creating a Receiver,
-while the generic Terraform resource requires an object name. Creating the
-Receiver outside Terraform and importing it avoids this creation mismatch.
-An empty Receiver can also be created outside Terraform, but its Slack
-integration and real webhook must be configured before applying the
-secret-preserving manifest below.
+Import the existing Receiver by its `metadata.name` so Terraform manages the
+contact point where Grafana already stores the webhook.
 
 ## Manage the non-secret configuration
 
@@ -119,6 +114,7 @@ Set the two identifier variables from the redacted response, then import the
 existing Receiver before applying the configuration:
 
 ```bash
+terraform -chdir=terraform init
 export TF_VAR_slack_receiver_name='<receiver_name from the API response>'
 export TF_VAR_slack_integration_uid='<slack_integration_uid from the API response>'
 terraform -chdir=terraform import grafana_apps_generic_resource.demo \
@@ -139,21 +135,12 @@ without setting it again.
 value. Grafana uses the existing integration UID to copy that integration's
 stored secret into an update. Its normal Receiver response returns the marker
 instead of the secret. See the
-[Receiver conversion](https://github.com/grafana/grafana/blob/v13.2.3/pkg/registry/apps/alerting/notifications/receiver/conversions.go)
-and [secure-field preservation](https://github.com/grafana/grafana/blob/v13.2.3/pkg/services/ngalert/models/receivers.go)
+[Receiver conversion](https://github.com/grafana/grafana/blob/v13.4.0/pkg/registry/apps/alerting/notifications/receiver/conversions.go)
+and [secure-field preservation](https://github.com/grafana/grafana/blob/v13.4.0/pkg/services/ngalert/models/receivers.go)
 implementations.
 
-Leave `settings.url` out entirely. A literal dummy URL is unnecessary: with
-provider 4.47.0, Grafana removes that secret field from the read response, so
-Terraform repeatedly plans to add the dummy value. Adding
-`ignore_changes = [manifest.spec.integrations[0].settings.url]` did not eliminate
-this diff in the checked configuration. The marker-only configuration produced
-a clean subsequent plan.
-
-Do not replace the marker with a reference to the actual webhook, or set the
-generic resource's top-level `secure` argument to that webhook. This workflow
-uses Grafana's already stored integration secret, rather than passing a secret
-through Terraform.
+Leave `settings.url` out entirely, even as a placeholder. Keep the webhook
+out of the generic resource's top-level `secure` argument as well.
 
 Deleting the Receiver or replacing its Slack integration loses the stored
 secret association and requires configuring the webhook outside Terraform
